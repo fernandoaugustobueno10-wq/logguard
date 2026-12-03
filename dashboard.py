@@ -1,6 +1,6 @@
 
 import tempfile
-from datetime import datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import streamlit as st
@@ -11,15 +11,14 @@ from logguard.analisador import (
     detectar_picos_http,
     ler_eventos,
 )
-from logguard.painel import (
-    calcular_indicadores,
-    dados_evolucao,
-    dados_severidade,
-    dados_tabela,
-    filtrar_alertas,
+from logguard.consultas_dashboard import (
+    RepositorioDashboard,
+    ResumoDashboard,
 )
+from logguard.painel import dados_tabela
 from logguard.repositorio import (
     ErroRepositorio,
+    PaginaAlertas,
     RepositorioAlertas,
 )
 
@@ -29,7 +28,6 @@ BANCO = Path(__file__).resolve().parent / (
 )
 
 MAX_BYTES = 5 * 1024 * 1024
-LIMITE_HISTORICO = 1000
 
 
 def analisar_upload(arquivo) -> tuple[int, int, int]:
@@ -131,10 +129,12 @@ def exibir_importacao() -> None:
         "Eventos analisados",
         eventos,
     )
+
     coluna2.metric(
         "Alertas detectados",
         alertas,
     )
+
     coluna3.metric(
         "Novos alertas salvos",
         inseridos,
@@ -148,8 +148,8 @@ def exibir_importacao() -> None:
 
 
 def obter_filtros(
-    registros: list[dict],
-) -> list[dict]:
+    periodo: tuple[date, date] | None,
+) -> dict:
     with st.sidebar:
         st.header("Filtros")
 
@@ -170,27 +170,18 @@ def obter_filtros(
         ip = st.text_input(
             "Endereço IP",
             placeholder="Ex.: 192.0.2.10",
+            max_chars=45,
         )
 
-        if registros:
-            datas = [
-                datetime.fromisoformat(
-                    registro["inicio"]
-                ).date()
-                for registro in registros
-            ]
-
-            menor_data = min(datas)
-            maior_data = max(datas)
-
+        if periodo is not None:
             data_inicio = st.date_input(
-                "Data inicial",
-                value=menor_data,
+                "Data inicial (UTC)",
+                value=periodo[0],
             )
 
             data_fim = st.date_input(
-                "Data final",
-                value=maior_data,
+                "Data final (UTC)",
+                value=periodo[1],
             )
         else:
             data_inicio = None
@@ -199,8 +190,8 @@ def obter_filtros(
         st.divider()
 
         st.caption(
-            "Histórico local em SQLite. "
-            "Horários exibidos em UTC."
+            "Os filtros são aplicados no SQLite. "
+            "Os horários são apresentados em UTC."
         )
 
     mapa_tipos = {
@@ -209,62 +200,52 @@ def obter_filtros(
         "Pico HTTP": "pico_http",
     }
 
-    try:
-        return filtrar_alertas(
-            registros,
-            severidade=(
-                None
-                if severidade == "TODAS"
-                else severidade
-            ),
-            tipo=mapa_tipos[tipo],
-            ip=ip or None,
-            data_inicio=data_inicio,
-            data_fim=data_fim,
-        )
-
-    except ValueError as exc:
-        st.error(str(exc))
-        return []
+    return {
+        "severidade": (
+            None
+            if severidade == "TODAS"
+            else severidade
+        ),
+        "tipo": mapa_tipos[tipo],
+        "ip": ip.strip() or None,
+        "data_inicio": data_inicio,
+        "data_fim": data_fim,
+    }
 
 
 def exibir_indicadores(
-    registros: list[dict],
+    resumo: ResumoDashboard,
 ) -> None:
-    indicadores = calcular_indicadores(
-        registros
-    )
-
     colunas = st.columns(5)
 
     colunas[0].metric(
         "Total de alertas",
-        indicadores["total"],
+        resumo.total,
     )
 
     colunas[1].metric(
         "Alta",
-        indicadores["alta"],
+        resumo.alta,
     )
 
     colunas[2].metric(
         "Média",
-        indicadores["media"],
+        resumo.media,
     )
 
     colunas[3].metric(
         "Baixa",
-        indicadores["baixa"],
+        resumo.baixa,
     )
 
     colunas[4].metric(
         "IPs distintos",
-        indicadores["ips_unicos"],
+        resumo.ips_unicos,
     )
 
 
 def exibir_graficos(
-    registros: list[dict],
+    resumo: ResumoDashboard,
 ) -> None:
     esquerda, direita = st.columns(2)
 
@@ -274,7 +255,20 @@ def exibir_graficos(
         )
 
         st.bar_chart(
-            dados_severidade(registros),
+            [
+                {
+                    "Severidade": "ALTA",
+                    "Alertas": resumo.alta,
+                },
+                {
+                    "Severidade": "MEDIA",
+                    "Alertas": resumo.media,
+                },
+                {
+                    "Severidade": "BAIXA",
+                    "Alertas": resumo.baixa,
+                },
+            ],
             x="Severidade",
             y="Alertas",
             sort=False,
@@ -285,11 +279,108 @@ def exibir_graficos(
             "Evolução dos alertas"
         )
 
-        st.line_chart(
-            dados_evolucao(registros),
-            x="Dia",
-            y="Alertas",
+        if len(resumo.evolucao) == 1:
+            st.bar_chart(
+                resumo.evolucao,
+                x="Dia",
+                y="Alertas",
+            )
+
+            st.caption(
+                "Todos os alertas filtrados "
+                "ocorreram no mesmo dia."
+            )
+        else:
+            st.line_chart(
+                resumo.evolucao,
+                x="Dia",
+                y="Alertas",
+            )
+
+
+def formatar_utc(valor: str) -> str:
+    horario = datetime.fromisoformat(
+        valor
+    ).astimezone(timezone.utc)
+
+    return horario.strftime(
+        "%d/%m/%Y %H:%M:%S UTC"
+    )
+
+
+def exibir_tabela(
+    pagina: PaginaAlertas,
+) -> None:
+    linhas = dados_tabela(
+        pagina.registros
+    )
+
+    for linha in linhas:
+        linha["Início (UTC)"] = formatar_utc(
+            linha["Início (UTC)"]
         )
+        linha["Fim (UTC)"] = formatar_utc(
+            linha["Fim (UTC)"]
+        )
+
+    st.dataframe(
+        linhas,
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
+def exibir_paginacao(
+    repositorio: RepositorioDashboard,
+    resumo: ResumoDashboard,
+    filtros: dict,
+) -> None:
+    st.subheader("Histórico de alertas")
+
+    coluna1, coluna2 = st.columns(2)
+
+    with coluna1:
+        tamanho = st.selectbox(
+            "Alertas por página",
+            [20, 50, 100],
+        )
+
+    total_paginas = max(
+        1,
+        (resumo.total + tamanho - 1) // tamanho,
+    )
+
+    with coluna2:
+        numero_pagina = st.number_input(
+            "Página",
+            min_value=1,
+            max_value=total_paginas,
+            value=1,
+            step=1,
+        )
+
+    pagina = repositorio.consultar_pagina(
+        pagina=int(numero_pagina),
+        tamanho_pagina=tamanho,
+        **filtros,
+    )
+
+    exibir_tabela(pagina)
+
+    primeiro = (
+        (pagina.pagina - 1) * tamanho + 1
+    )
+
+    ultimo = (
+        primeiro + len(pagina.registros) - 1
+    )
+
+    st.caption(
+        f"Exibindo {primeiro} a {ultimo} "
+        f"de {pagina.total} alertas filtrados. "
+        f"Página {pagina.pagina} "
+        f"de {pagina.total_paginas}."
+    )
 
 
 def main() -> None:
@@ -301,6 +392,7 @@ def main() -> None:
     )
 
     st.title("🛡️ LogGuard")
+
     st.caption(
         "Security Dashboard | "
         "Análise local de logs e alertas"
@@ -321,12 +413,19 @@ def main() -> None:
     st.divider()
     st.subheader("Visão geral")
 
+    repositorio = RepositorioDashboard(
+        BANCO
+    )
+
     try:
-        repositorio = RepositorioAlertas(
-            BANCO
+        periodo = repositorio.consultar_periodo()
+
+        filtros = obter_filtros(
+            periodo
         )
-        registros = repositorio.listar(
-            limite=LIMITE_HISTORICO
+
+        resumo = repositorio.consultar_resumo(
+            **filtros
         )
 
     except (
@@ -336,23 +435,9 @@ def main() -> None:
         st.error(str(exc))
         st.stop()
 
-    if len(registros) == LIMITE_HISTORICO:
-        st.warning(
-            "O painel apresenta no máximo "
-            "1.000 alertas recentes. "
-            "Os indicadores e gráficos "
-            "consideram apenas esses registros."
-        )
+    exibir_indicadores(resumo)
 
-    filtrados = obter_filtros(
-        registros
-    )
-
-    exibir_indicadores(
-        filtrados
-    )
-
-    if not filtrados:
+    if resumo.total == 0:
         st.info(
             "Nenhum alerta encontrado para "
             "os filtros selecionados. "
@@ -362,23 +447,23 @@ def main() -> None:
 
     st.divider()
 
-    exibir_graficos(
-        filtrados
-    )
+    exibir_graficos(resumo)
 
     st.divider()
-    st.subheader("Histórico de alertas")
 
-    st.dataframe(
-        dados_tabela(filtrados),
-        use_container_width=True,
-        hide_index=True,
-    )
+    try:
+        exibir_paginacao(
+            repositorio,
+            resumo,
+            filtros,
+        )
 
-    st.caption(
-        f"Exibindo {len(filtrados)} "
-        "alerta(s) após os filtros."
-    )
+    except (
+        ErroRepositorio,
+        ValueError,
+    ) as exc:
+        st.error(str(exc))
+        st.stop()
 
 
 if __name__ == "__main__":
