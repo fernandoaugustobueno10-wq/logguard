@@ -3,136 +3,136 @@
 
 ### Analisador de Logs de Segurança com Python, SQLite e Streamlit
 
-O **LogGuard** é uma aplicação desenvolvida em Python para análise de logs de segurança, identificação de comportamentos suspeitos e visualização de alertas por meio de um dashboard interativo.
+O **LogGuard** é uma aplicação desenvolvida em Python para analisar logs de segurança, detectar comportamentos suspeitos e apresentar alertas em um dashboard interativo.
 
-O projeto surgiu como uma iniciativa pessoal para aprofundar meus conhecimentos em desenvolvimento de software e segurança da informação, aplicando conceitos de processamento de dados, detecção de anomalias, persistência, testes automatizados e organização de código.
+O projeto foi criado para aplicar conhecimentos de desenvolvimento de software e segurança da informação, incluindo processamento de arquivos, algoritmos, persistência de dados, consultas SQL, testes automatizados e integração contínua.
 
-A ferramenta permite analisar arquivos CSV, identificar padrões de falhas de autenticação e erros HTTP, classificar alertas conforme a severidade e armazenar os resultados em um banco de dados SQLite.
-
-Além da execução pelo terminal, o LogGuard possui uma interface web desenvolvida com Streamlit, permitindo acompanhar indicadores, consultar históricos e analisar novos arquivos.
+O LogGuard funciona localmente, sem necessidade de Docker, serviços de nuvem ou servidores externos.
 
 ## 📸 Dashboard
 
 ![Dashboard do LogGuard](docs/images/dashboard.png)
 
-O dashboard apresenta uma visão geral dos alertas identificados, incluindo indicadores de severidade, endereços IP distintos, gráficos de distribuição e evolução temporal, além de uma tabela com o histórico das ocorrências.
+O dashboard permite visualizar os alertas armazenados, consultar indicadores de segurança, analisar gráficos e importar novos arquivos CSV.
 
-A interface também permite filtrar os resultados por endereço IP, tipo de alerta, severidade e período.
+Entre os recursos da interface estão:
+
+- Indicadores de alertas por severidade.
+- Contagem de endereços IP distintos.
+- Gráficos de distribuição e evolução temporal.
+- Filtros por IP, tipo, severidade e período.
+- Histórico paginado com 20, 50 ou 100 registros por página.
+- Consultas e filtros executados diretamente no SQLite.
+- Datas apresentadas em UTC.
+- Importação de arquivos CSV pelo navegador.
 
 ## 🚀 Funcionalidades
 
-### Análise de logs
+### Análise e detecção
 
-- Leitura e processamento de arquivos CSV.
-- Validação das colunas obrigatórias.
+- Leitura de arquivos CSV.
+- Validação de colunas obrigatórias.
 - Validação de endereços IPv4 e IPv6.
 - Validação de datas com fuso horário.
-- Normalização de horários para UTC.
-- Validação de códigos de resposta HTTP.
+- Normalização de datas para UTC.
+- Validação de códigos HTTP.
+- Detecção de falhas repetidas de login.
+- Detecção de picos de erros HTTP 401, 403 e 404.
+- Classificação de alertas por severidade.
+- Identificação de episódios distintos por endereço IP.
 - Processamento de eventos fora de ordem.
-- Tratamento de arquivos inválidos.
 
-### Detecção de comportamentos suspeitos
+### Persistência
 
-- Identificação de múltiplas tentativas malsucedidas de login.
-- Detecção de concentrações de respostas HTTP 401, 403 e 404.
-- Agrupamento de eventos por endereço IP.
-- Análise de eventos em janelas de tempo.
-- Identificação de episódios distintos de atividade suspeita.
-- Classificação de alertas em severidade baixa, média e alta.
-
-### Histórico de alertas
-
-- Armazenamento local utilizando SQLite.
-- Controle de duplicidade.
+- Armazenamento local em SQLite.
+- Prevenção de alertas duplicados.
+- Identificação de alertas por hash SHA-256.
 - Consultas SQL parametrizadas.
-- Gravações transacionais.
-- Consulta de alertas anteriores.
-- Filtros por severidade.
-- Registro dos horários de ocorrência e armazenamento.
+- Transações para operações de gravação.
+- Filtros diretamente no banco de dados.
+- Paginação utilizando LIMIT e OFFSET.
+- Consultas agregadas para indicadores e gráficos.
 
-### Dashboard interativo
+### Qualidade
 
-- Indicadores de alertas.
-- Quantidade de ocorrências por severidade.
-- Número de endereços IP distintos.
-- Gráficos de distribuição de alertas.
-- Visualização da evolução temporal.
-- Tabela de histórico.
-- Filtros por IP, tipo, severidade e período.
-- Importação de arquivos CSV diretamente pelo navegador.
-- Integração com o banco SQLite local.
+- 77 testes automatizados.
+- Testes de integração entre CSV, análise e SQLite.
+- Testes de entradas inválidas e limites de processamento.
+- GitHub Actions para integração contínua.
+- Auditoria de dependências com pip-audit.
+- Separação de responsabilidades entre os módulos.
 
-## 🛠️ Tecnologias utilizadas
+## 🛠️ Tecnologias
 
-| Tecnologia | Aplicação |
+| Tecnologia | Finalidade |
 |---|---|
 | Python 3.13 | Linguagem principal |
-| Streamlit | Dashboard interativo |
+| Streamlit | Dashboard web |
 | SQLite | Persistência de alertas |
-| CSV | Formato de entrada dos eventos |
 | unittest | Testes automatizados |
+| pip-audit | Auditoria de dependências |
 | Git | Controle de versão |
-| GitHub | Hospedagem do código |
+| GitHub | Repositório de código |
 | GitHub Actions | Integração contínua |
 
-O projeto utiliza bibliotecas nativas do Python para processamento, análise e persistência. O Streamlit é utilizado para a interface web.
+O projeto utiliza a biblioteca padrão do Python para a análise dos logs e o SQLite. O Streamlit é a dependência principal da interface web.
 
 ## 🏗️ Arquitetura
 
-O LogGuard foi organizado em módulos com responsabilidades específicas.
+O LogGuard utiliza uma estrutura modular para separar as responsabilidades da aplicação.
 
 | Arquivo | Responsabilidade |
 |---|---|
-| `main.py` | Execução pelo terminal |
-| `dashboard.py` | Interface web com Streamlit |
-| `logguard/analisador.py` | Leitura, validação e detecção de alertas |
-| `logguard/repositorio.py` | Persistência e consultas SQLite |
-| `logguard/painel.py` | Filtros, indicadores e preparação dos gráficos |
+| `main.py` | Interface de linha de comando |
+| `dashboard.py` | Interface Streamlit |
+| `logguard/analisador.py` | Validação e detecção de eventos suspeitos |
+| `logguard/repositorio.py` | Persistência e paginação SQLite |
+| `logguard/consultas_dashboard.py` | Indicadores e consultas agregadas |
+| `logguard/painel.py` | Filtros e transformação de dados |
 | `tests/` | Testes automatizados |
-| `exemplos/` | Arquivos CSV de demonstração |
+| `exemplos/` | Arquivos de demonstração |
 
-Essa divisão permite reutilizar as regras de análise tanto na interface de terminal quanto no dashboard, evitando a duplicação da lógica de negócio.
+O dashboard e a interface de terminal reutilizam o mesmo mecanismo de análise e persistência.
 
 ## 📁 Estrutura do projeto
 
 ```text
 logguard/
-│
 ├── .github/
 │   └── workflows/
 │       └── tests.yml
-│
 ├── .streamlit/
 │   └── config.toml
-│
 ├── docs/
 │   └── images/
 │       └── dashboard.png
-│
 ├── exemplos/
 │   ├── eventos.csv
 │   └── eventos_http.csv
-│
 ├── logguard/
 │   ├── __init__.py
 │   ├── analisador.py
+│   ├── consultas_dashboard.py
 │   ├── painel.py
 │   └── repositorio.py
-│
 ├── tests/
 │   ├── test_analisador.py
+│   ├── test_consultas_dashboard.py
+│   ├── test_integracao.py
+│   ├── test_paginacao.py
 │   ├── test_painel.py
-│   └── test_repositorio.py
-│
+│   ├── test_repositorio.py
+│   └── test_seguranca.py
 ├── .gitignore
+├── CHANGELOG.md
 ├── dashboard.py
+├── LICENSE
 ├── main.py
 ├── README.md
 └── requirements.txt
 ```
 
-O banco SQLite é criado localmente no diretório `dados/`, que não deve ser enviado ao GitHub.
+O diretório `dados/`, contendo o SQLite local, e o ambiente virtual `.venv/` não devem ser versionados.
 
 ## ⚙️ Instalação
 
@@ -142,15 +142,10 @@ O banco SQLite é criado localmente no diretório `dados/`, que não deve ser en
 - Git.
 - Navegador atualizado.
 
-Não é necessário utilizar Docker, WSL ou um servidor externo de banco de dados.
-
 ### 1. Clonar o repositório
-
-Abra o PowerShell e execute:
 
 ```powershell
 git clone https://github.com/fernandoaugustobueno10-wq/logguard.git
-
 cd logguard
 ```
 
@@ -166,45 +161,33 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-As dependências ficam isoladas no ambiente virtual do projeto.
+Não é necessário instalar Docker ou configurar um servidor de banco de dados.
 
-## 🖥️ Executando o dashboard
+## 🖥️ Executar o dashboard
 
-No diretório principal:
+No diretório principal do projeto:
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run dashboard.py
 ```
 
-Após iniciar o servidor, acesse:
+Abra o endereço:
 
-**http://127.0.0.1:8501**
+http://127.0.0.1:8501
 
-O dashboard será aberto no navegador.
+O dashboard permite importar arquivos CSV, analisar eventos, visualizar indicadores e consultar o histórico.
 
-Para encerrar a aplicação, pressione `Ctrl+C` no terminal.
+Para encerrar o servidor, pressione `Ctrl+C` no terminal.
 
-### Importando arquivos CSV
+## 💻 Executar pelo terminal
 
-1. Abra o dashboard.
-2. Expanda a seção de importação.
-3. Selecione um arquivo CSV.
-4. Clique em **Analisar e salvar alertas**.
-5. Consulte os resultados pelos indicadores, gráficos e histórico.
-
-Os alertas identificados são armazenados no SQLite local.
-
-## 💻 Executando pelo terminal
-
-Também é possível utilizar o LogGuard sem abrir o dashboard.
-
-### Analisar falhas de login
+### Analisar um arquivo sem salvar os alertas
 
 ```powershell
 .\.venv\Scripts\python.exe main.py exemplos\eventos.csv
 ```
 
-### Analisar e armazenar alertas
+### Analisar e salvar os alertas
 
 ```powershell
 .\.venv\Scripts\python.exe main.py exemplos\eventos.csv --salvar
@@ -222,16 +205,10 @@ Também é possível utilizar o LogGuard sem abrir o dashboard.
 .\.venv\Scripts\python.exe main.py --historico
 ```
 
-### Consultar apenas alertas de alta severidade
+### Filtrar por severidade
 
 ```powershell
-.\.venv\Scripts\python.exe main.py --historico --severidade ALTA
-```
-
-### Limitar a quantidade de resultados
-
-```powershell
-.\.venv\Scripts\python.exe main.py --historico --limite 10
+.\.venv\Scripts\python.exe main.py --historico --severidade ALTA --limite 10
 ```
 
 O banco padrão é armazenado em:
@@ -240,15 +217,17 @@ O banco padrão é armazenado em:
 dados/logguard.sqlite3
 ```
 
+O histórico do terminal possui um limite configurável de até 1.000 registros por consulta. O dashboard utiliza paginação independente desse limite.
+
 ## 📄 Formato dos arquivos CSV
 
-Os arquivos devem apresentar exatamente quatro colunas:
+O LogGuard aceita arquivos CSV com exatamente quatro colunas:
 
 | Coluna | Descrição | Exemplo |
 |---|---|---|
-| `timestamp` | Data e horário do evento | `2026-11-22T12:00:00Z` |
+| `timestamp` | Data e horário com fuso | `2026-11-22T12:00:00Z` |
 | `ip` | Endereço IP | `192.0.2.10` |
-| `evento` | Tipo de ocorrência | `login_falha` |
+| `evento` | Tipo do evento | `login_falha` |
 | `status` | Código HTTP | `401` |
 
 Exemplo:
@@ -262,82 +241,64 @@ timestamp,ip,evento,status
 2026-11-22T12:04:00Z,192.0.2.10,login_falha,401
 ```
 
-Os eventos aceitos atualmente são:
+Os tipos atualmente aceitos são `login_falha`, `login_sucesso` e `requisicao`.
 
-- `login_falha`
-- `login_sucesso`
-- `requisicao`
-
-Os endereços IP utilizados nos exemplos são reservados para documentação, não correspondendo a usuários reais.
+Os endereços IP utilizados nos arquivos de exemplo são reservados para documentação.
 
 ## 🔎 Regras de detecção
 
-### 1. Falhas repetidas de autenticação
+### Falhas repetidas de login
 
-O LogGuard identifica comportamentos suspeitos quando um mesmo endereço IP apresenta pelo menos cinco eventos de falha de login, com status HTTP 401 ou 403, dentro de uma janela de dez minutos.
+O LogGuard identifica um episódio suspeito quando um mesmo IP apresenta pelo menos cinco falhas de autenticação, com status HTTP 401 ou 403, em uma janela de dez minutos.
 
-A classificação é:
-
-| Condição | Severidade |
+| Duração do episódio | Severidade |
 |---|---|
-| Cinco falhas em até dois minutos | ALTA |
-| Cinco falhas em mais de dois e até dez minutos | MÉDIA |
+| Até 2 minutos | ALTA |
+| Mais de 2 e até 10 minutos | MEDIA |
 
-O sistema permite identificar episódios distintos provenientes do mesmo endereço IP.
+### Picos de erros HTTP
 
-### 2. Picos de erros HTTP
+A aplicação identifica cinco ou mais eventos `requisicao` com o mesmo IP e código HTTP suspeito, dentro de uma janela de cinco minutos.
 
-Também são analisadas concentrações de respostas HTTP 401, 403 e 404.
-
-O limite padrão é de cinco ocorrências, com o mesmo endereço IP e código de status, em uma janela de cinco minutos.
-
-| Código HTTP | Condição | Severidade |
+| Status HTTP | Duração | Severidade |
 |---|---|---|
-| 401 ou 403 | Cinco ocorrências em até um minuto | ALTA |
-| 401 ou 403 | Cinco ocorrências em mais de um e até cinco minutos | MÉDIA |
-| 404 | Cinco ocorrências em até um minuto | MÉDIA |
-| 404 | Cinco ocorrências em mais de um e até cinco minutos | BAIXA |
+| 401 ou 403 | Até 1 minuto | ALTA |
+| 401 ou 403 | Mais de 1 e até 5 minutos | MEDIA |
+| 404 | Até 1 minuto | MEDIA |
+| 404 | Mais de 1 e até 5 minutos | BAIXA |
 
-As regras utilizam limites demonstrativos e podem gerar falsos positivos.
+Os limites são heurísticos e utilizados para fins demonstrativos. Os eventos são agrupados em episódios não sobrepostos.
 
-**Um alerta representa um indício para investigação, não a confirmação de um ataque.**
+Um alerta representa um possível comportamento suspeito, não a confirmação de um ataque.
 
-## 🗄️ Persistência com SQLite
+## 🗄️ Banco de dados e desempenho
 
-O armazenamento permite consultar alertas mesmo depois de encerrar a aplicação.
+O LogGuard utiliza SQLite para manter o histórico entre execuções.
 
-Cada alerta possui informações como:
+Cada alerta contém informações como tipo, severidade, IP, status HTTP, quantidade de eventos, início, fim e horário de armazenamento.
 
-- Tipo.
-- Severidade.
-- Endereço IP.
-- Código HTTP, quando aplicável.
-- Quantidade de eventos.
-- Horário inicial.
-- Horário final.
-- Data de armazenamento.
+A persistência utiliza uma chave SHA-256 calculada a partir dos dados do alerta para evitar duplicidades.
 
-Para evitar duplicações, o projeto utiliza uma chave SHA-256 calculada a partir dos dados do alerta.
+O dashboard executa os filtros diretamente no SQLite e utiliza consultas agregadas para calcular os indicadores.
 
-Quando o mesmo alerta é processado novamente, ele não é inserido outra vez no banco.
-
-As operações utilizam consultas parametrizadas e transações SQLite.
-
+A tabela de histórico utiliza paginação por `LIMIT` e `OFFSET`, evitando carregar todos os registros de uma única vez.
 
 ## 🧪 Testes automatizados
 
-O LogGuard possui **60 testes automatizados**, organizados em cinco módulos:
+A versão 1.0.0 possui **77 testes automatizados**.
 
-| Módulo | Testes | Finalidade |
-|---|---:|---|
-| `test_analisador.py` | 20 | Validação de CSV e regras de detecção |
-| `test_repositorio.py` | 10 | Persistência, consultas e duplicidade |
-| `test_painel.py` | 9 | Filtros, indicadores e dados dos gráficos |
-| `test_integracao.py` | 11 | Fluxo completo de importação, detecção e SQLite |
-| `test_seguranca.py` | 10 | Limites, codificação e entradas malformadas |
-| **Total** | **60** | |
+| Arquivo | Testes |
+|---|---:|
+| `test_analisador.py` | 20 |
+| `test_repositorio.py` | 10 |
+| `test_painel.py` | 9 |
+| `test_integracao.py` | 11 |
+| `test_seguranca.py` | 10 |
+| `test_paginacao.py` | 7 |
+| `test_consultas_dashboard.py` | 10 |
+| **Total** | **77** |
 
-Para executar todos os testes:
+Para executar a suíte completa:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
@@ -346,119 +307,82 @@ Para executar todos os testes:
 Resultado esperado:
 
 ```text
-Ran 60 tests
+Ran 77 tests
 
 OK
 ```
 
-### Auditoria de dependências
+Os testes abrangem validação de CSV, regras de detecção, persistência, duplicidade, filtros, paginação, indicadores e integração.
 
-O projeto utiliza `pip-audit` para verificar as dependências Python em busca de vulnerabilidades conhecidas.
+## 🔄 Integração contínua e auditoria
 
-A auditoria pode ser executada localmente:
+O GitHub Actions executa verificações a cada push ou pull request para a branch `main`.
 
-```powershell
-.\.venv\Scripts\python.exe -m pip_audit -r requirements.txt
-```
+O workflow inclui dois jobs:
 
-No GitHub Actions, os testes funcionais e a auditoria são executados em jobs independentes.
+- `Automated Tests - Python 3.13`: instalação das dependências, verificação de sintaxe, testes automatizados e execução dos exemplos.
+- `Dependency Security Audit`: verificação de dependências utilizando pip-audit.
 
-A ausência de vulnerabilidades conhecidas no relatório não garante que o projeto esteja livre de falhas de segurança.
+[Consultar GitHub Actions](https://github.com/fernandoaugustobueno10-wq/logguard/actions)
 
-## 🔄 Integração contínua
+A auditoria verifica vulnerabilidades conhecidas, mas não comprova ausência de todas as falhas de segurança.
 
-O projeto utiliza **GitHub Actions** para executar verificações automáticas a cada push ou pull request para a branch principal.
+## 🔐 Segurança e privacidade
 
-O workflow realiza:
+O projeto implementa:
 
-1. Preparação do Python 3.13.
-2. Instalação das dependências.
-3. Verificação de sintaxe dos arquivos Python.
-4. Execução dos testes automatizados.
-5. Execução dos exemplos de análise.
-6. Verificação básica de armazenamento e consulta SQLite.
-
-As verificações ajudam a identificar regressões antes que novas alterações sejam incorporadas.
-
-[Visualizar GitHub Actions](https://github.com/fernandoaugustobueno10-wq/logguard/actions)
-
-## 🔐 Segurança
-
-O LogGuard foi desenvolvido considerando princípios de validação de entradas e tratamento seguro de dados.
-
-Entre as medidas implementadas estão:
-
-- Validação dos arquivos CSV.
-- Limite de 5 MB por arquivo.
+- Validação dos arquivos e dos campos obrigatórios.
+- Limite de 5 MB para arquivos CSV.
 - Limite de 20.000 eventos por análise.
-- Validação dos campos obrigatórios.
-- Validação de endereços IP.
-- Validação de códigos HTTP.
-- Normalização de horários.
+- Validação de IPs, datas e códigos HTTP.
 - Consultas SQL parametrizadas.
-- Transações para gravações no banco.
-- Controle de registros duplicados.
-- Tratamento de erros de leitura e armazenamento.
-- Processamento temporário dos arquivos importados.
-- Execução local do dashboard.
-- Exclusão do banco de dados e do ambiente virtual do versionamento.
+- Transações SQLite.
+- Tratamento de erros de leitura e persistência.
+- Armazenamento temporário dos arquivos importados.
+- Execução local da aplicação.
+- Exclusão do banco e de arquivos sensíveis do versionamento.
 
-Os arquivos analisados devem ser tratados como dados não confiáveis.
+Arquivos de log podem conter informações pessoais. Utilize apenas registros que você tenha autorização para analisar.
 
-### Privacidade
+Não publique logs reais ou o banco SQLite no GitHub.
 
-Arquivos de log reais podem conter endereços IP e outras informações pessoais ou sensíveis.
+## ⚠️ Limitações
 
-Por esse motivo:
+O LogGuard é um projeto educacional e de portfólio.
 
-- Não publique arquivos reais de produção no GitHub.
-- Utilize dados fictícios nas demonstrações.
-- Analise somente arquivos que você tenha autorização para processar.
-- Mantenha o banco SQLite protegido no ambiente local.
-- Não exponha o dashboard diretamente à internet.
+Atualmente:
 
-O LogGuard é uma ferramenta educacional em desenvolvimento e não substitui sistemas profissionais de monitoramento de segurança.
+- Aceita o formato CSV documentado.
+- Não importa diretamente logs brutos de Apache, Nginx ou Windows.
+- Não realiza monitoramento em tempo real.
+- Não possui autenticação nem controle de usuários.
+- Foi projetado para execução local.
+- Utiliza regras heurísticas que podem gerar falsos positivos.
+- Não substitui um SIEM profissional.
+- Não possui cobertura completa de testes de interface via navegador.
 
-## ⚠️ Limitações atuais
+O dashboard não deve ser exposto diretamente à internet sem controles de segurança adicionais.
 
-A aplicação ainda possui algumas limitações:
+## 📌 Evolução
 
-- Aceita somente o formato CSV documentado.
-- Não interpreta diretamente logs brutos de Apache, Nginx ou Windows.
-- Não realiza monitoramento contínuo em tempo real.
-- Não possui autenticação de usuários.
-- Foi desenvolvida para utilização local.
-- O dashboard consulta até 1.000 alertas recentes.
-- Ainda não possui uma suíte de testes automatizados completa para as interações visuais.
-- As regras de detecção podem apresentar falsos positivos.
-- Não substitui um sistema SIEM profissional.
+As próximas melhorias poderão incluir suporte a novos formatos de logs, exportação de relatórios, otimizações de desempenho e ampliação dos testes de interface.
 
-## 📌 Melhorias futuras
+O histórico das versões está documentado em [CHANGELOG.md](CHANGELOG.md).
 
-Entre as possibilidades de evolução estão:
+## 📜 Licença
 
-- Suporte a formatos adicionais de logs.
-- Novas regras de detecção.
-- Exportação de relatórios.
-- Testes automatizados de integração.
-- Otimização de consultas ao SQLite.
-- Novos indicadores de segurança.
-- Melhorias de visualização e acessibilidade.
-- Documentação de arquitetura.
-- Aprimoramento das regras de classificação de alertas.
+Este projeto é distribuído sob a [Licença MIT](LICENSE).
 
 ## 👨‍💻 Autor
 
 **Fernando Augusto Bueno Canquerini**
 
-Estudante de Tecnologia em Análise e Desenvolvimento de Sistemas (TADS) na **Universidade Federal do Paraná (UFPR)**.
+Estudante de Tecnologia em Análise e Desenvolvimento de Sistemas (TADS) na Universidade Federal do Paraná (UFPR).
 
-Tenho interesse em desenvolvimento de software, desenvolvimento backend, bancos de dados e segurança da informação.
-
-O LogGuard faz parte dos meus projetos pessoais de aprendizado e portfólio, reunindo conhecimentos de programação Python, análise de dados, persistência, desenvolvimento de interfaces e testes de software.
+Interesses: desenvolvimento de software, Python, backend, bancos de dados e segurança da informação.
 
 **GitHub:** https://github.com/fernandoaugustobueno10-wq
 
 ---
 
-**LogGuard — Projeto pessoal desenvolvido para aprendizado e portfólio.**
+LogGuard — Projeto pessoal desenvolvido para aprendizado e portfólio.
